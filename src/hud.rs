@@ -12,6 +12,7 @@ use bevy_egui::{
 };
 
 use crate::{
+    hub_view::Hub,
     input::{Choose, Loading, climb, covered, on_disk, reveal},
     model::{
         Family, FileState, Role, Thing, ThingId, Universe, Value, search,
@@ -141,6 +142,7 @@ pub fn draw(
     mut mind: ResMut<Mind>,
     mut frame: ResMut<Frame>,
     loading: Res<Loading>,
+    mut hub: ResMut<Hub>,
     camera: Single<&Transform, With<Camera3d>>,
     time: Res<Time>,
     mut choose: MessageWriter<Choose>,
@@ -176,7 +178,7 @@ pub fn draw(
         // Share out the width before anything is drawn.
         mind.panel_width = if mind.panel && window.width() > NARROW { PANEL_WIDTH } else { 0.0 };
         mind.left_width = 0.0;
-        if mind.raw {
+        if mind.raw || mind.hub {
             if window.width() - mind.panel_width < NARROWEST + LEAST {
                 mind.panel_width = 0.0;
             }
@@ -192,7 +194,7 @@ pub fn draw(
         frame.edge.clear();
         marks(&ctx, &space, &mind, &mut frame, &camera, memory.corner);
         let mut from_text = None;
-        if mind.left_width > 0.0 {
+        if mind.raw {
             let asked = memory.raw.show(&ctx, &space, &mut mind, window);
             wish.select = asked.select;
             wish.fly = asked.fly;
@@ -242,7 +244,18 @@ pub fn draw(
     }
 
     mind.pointed = ctx.data_mut(|d| d.remove_temp(pointed_id()));
-    open_menu(&ctx, mind.left_width, &mut choose, &mut open);
+    if nothing_open && mind.hub {
+        mind.left_width = mind.raw_width.min((window.width() - LEAST).max(NARROWEST));
+    }
+    // A download can finish while the pane is closed.
+    let mut ready = hub.listen();
+    if mind.hub && mind.left_width > 0.0 {
+        ready = hub.show(&ctx, &mut mind, window).or(ready);
+    }
+    if let Some(path) = ready {
+        open.write(Open::Path(path));
+    }
+    open_menu(&ctx, &mut mind, &mut choose, &mut open);
 
     // Messages, and what is happening with files.
     let dt = time.delta_secs();
@@ -710,32 +723,40 @@ pub fn point_at(ctx: &egui::Context, t: ThingId) {
 /// Top left: how to open something else.
 fn open_menu(
     ctx: &egui::Context,
-    left: f32,
+    mind: &mut Mind,
     choose: &mut MessageWriter<Choose>,
     open: &mut MessageWriter<Open>,
 ) {
-    egui::Area::new(Id::new("open")).fixed_pos(pos2(left + 12.0, 11.0)).show(ctx, |ui| {
-        ui.menu_button("Open", |ui| {
-            ui.set_min_width(170.0);
-            if ui.button("Crate folder…").clicked() {
-                choose.write(Choose::Folder);
-                ui.close();
-            }
-            if ui.button("ZIP or metadata file…").clicked() {
-                choose.write(Choose::File);
-                ui.close();
-            }
-            let again = ui.button("Reload").on_hover_text("Read the files again (Cmd R)");
-            if again.clicked() {
-                open.write(Open::Again);
-                ui.close();
-            }
-            if ui.button("Sample crate").clicked() {
-                open.write(Open::Sample);
-                ui.close();
-            }
-        });
-    });
+    egui::Area::new(Id::new("open")).fixed_pos(pos2(mind.left_width + 12.0, 11.0)).show(
+        ctx,
+        |ui| {
+            ui.menu_button("Open", |ui| {
+                ui.set_min_width(170.0);
+                if ui.button("Crate folder…").clicked() {
+                    choose.write(Choose::Folder);
+                    ui.close();
+                }
+                if ui.button("ZIP or metadata file…").clicked() {
+                    choose.write(Choose::File);
+                    ui.close();
+                }
+                if ui.button("Find on WorkflowHub…").on_hover_text("Search the web (W)").clicked()
+                {
+                    mind.show_hub(true);
+                    ui.close();
+                }
+                let again = ui.button("Reload").on_hover_text("Read the files again (Cmd R)");
+                if again.clicked() {
+                    open.write(Open::Again);
+                    ui.close();
+                }
+                if ui.button("Sample crate").clicked() {
+                    open.write(Open::Sample);
+                    ui.close();
+                }
+            });
+        },
+    );
 }
 
 /// How many kinds of file the crate we are in has, for the key.
@@ -1412,7 +1433,11 @@ fn controls(ctx: &egui::Context, mind: &mut Mind, free: egui::Rect) {
             };
             let panels = |ui: &mut egui::Ui, mind: &mut Mind| {
                 let tip = "The metadata file as it is written (D)";
-                toggle(ui, &mut mind.raw, "Hide file", "Developer view", tip);
+                let mut raw = mind.raw;
+                toggle(ui, &mut raw, "Hide file", "Developer view", tip);
+                if raw != mind.raw {
+                    mind.show_raw(raw);
+                }
                 let tip = "The panel on the right (I)";
                 toggle(ui, &mut mind.panel, "Hide details", "Show details", tip);
             };
@@ -1496,7 +1521,7 @@ fn story(
 }
 
 fn help(ctx: &egui::Context, mind: &mut Mind, free: egui::Rect) {
-    let lines: [(&str, &str); 15] = [
+    let lines: [(&str, &str); 16] = [
         ("Click", "select something and show its links"),
         ("Double-click", "fly to it, or into a crate"),
         ("Scroll or pinch", "zoom towards whatever is under the pointer"),
@@ -1510,6 +1535,7 @@ fn help(ctx: &egui::Context, mind: &mut Mind, free: egui::Rect) {
         ("L", "show or hide names"),
         ("I", "show or hide the details"),
         ("D", "show or hide the developer view"),
+        ("W", "find crates on WorkflowHub"),
         ("Cmd O", "open a crate folder"),
         ("Cmd R", "read the same crate again"),
     ];

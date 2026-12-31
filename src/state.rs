@@ -177,9 +177,14 @@ pub struct Mind {
     pub panel_width: f32,
     /// Whether the developer view is open.
     pub raw: bool,
-    /// The width that was chosen for the developer view.
+    /// Whether the WorkflowHub pane is open. It shares its place with the developer view, so
+    /// only one of them is open at a time.
+    pub hub: bool,
+    /// Puts the typing cursor in the WorkflowHub search box in the next frame.
+    pub focus_hub: bool,
+    /// The width that was chosen for the panel on the left.
     pub raw_width: f32,
-    /// Width of the developer view on the left, or 0 if it is closed.
+    /// Width of the panel on the left, or 0 if it is closed.
     pub left_width: f32,
     /// The thing named by whatever is under the pointer in a panel.
     pub pointed: Option<ThingId>,
@@ -210,6 +215,8 @@ impl Default for Mind {
             message: None,
             panel_width: 0.0,
             raw: false,
+            hub: false,
+            focus_hub: false,
             raw_width: 440.0,
             left_width: 0.0,
             pointed: None,
@@ -221,6 +228,17 @@ impl Default for Mind {
 impl Mind {
     pub fn say(&mut self, text: impl Into<String>) {
         self.message = Some((text.into(), 7.0));
+    }
+
+    pub fn show_raw(&mut self, on: bool) {
+        self.raw = on;
+        self.hub &= !on;
+    }
+
+    pub fn show_hub(&mut self, on: bool) {
+        self.hub = on;
+        self.focus_hub = on;
+        self.raw &= !on;
     }
 
     /// Selects a thing, or finishes choosing a connection if one was started.

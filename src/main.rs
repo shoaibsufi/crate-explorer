@@ -1,6 +1,7 @@
 //! Crate Explorer shows an RO-Crate as a place in space that you can fly through.
 
 mod camera;
+mod hub_view;
 mod hud;
 mod input;
 mod layout;
@@ -17,6 +18,7 @@ use std::path::PathBuf;
 use bevy::{prelude::*, window::PresentMode};
 use bevy_egui::{EguiPlugin, EguiPrimaryContextPass};
 
+use hub_view::Hub;
 use input::{Choose, Loading};
 use state::{Frame, Mind, Open};
 
@@ -46,6 +48,7 @@ fn main() {
         .init_resource::<Mind>()
         .init_resource::<Frame>()
         .init_resource::<Loading>()
+        .init_resource::<Hub>()
         .add_message::<Open>()
         .add_message::<Choose>()
         .add_systems(

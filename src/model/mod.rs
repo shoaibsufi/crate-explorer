@@ -1,5 +1,6 @@
 //! Reading RO-Crates. Nothing in here knows about 3D, so it can be tested on its own.
 
+pub mod hub;
 pub mod raw;
 pub mod search;
 pub mod source;

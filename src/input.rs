@@ -162,6 +162,7 @@ pub fn load(
                 labels: was.labels,
                 panel: was.panel,
                 raw: was.raw,
+                hub: was.hub,
                 raw_width: was.raw_width,
                 ..Mind::default()
             };
@@ -413,7 +414,12 @@ pub fn keys(
         mind.panel = !mind.panel;
     }
     if letter("d") {
-        mind.raw = !mind.raw;
+        let on = !mind.raw;
+        mind.show_raw(on);
+    }
+    if letter("w") {
+        let on = !mind.hub;
+        mind.show_hub(on);
     }
     if letter("c")
         && let Some(t) = mind.selected
