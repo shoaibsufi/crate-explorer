@@ -142,3 +142,7 @@ CRATES=/path/to/crates cargo test corpus -- --ignored --nocapture
 
 `tools/make_sample.py` writes the sample crate. The survey in it is invented. The fonts are Atkinson
 Hyperlegible Next and Mono, under the SIL Open Font License in `assets/fonts/LICENSE`.
+
+## Acknowledgements
+
+Produced in conversation with Claude Opus 5.6 (Extra)
