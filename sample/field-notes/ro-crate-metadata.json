@@ -1,0 +1,125 @@
+{
+  "@context": "https://w3id.org/ro/crate/1.2/context",
+  "@graph": [
+    {
+      "@id": "ro-crate-metadata.json",
+      "@type": "CreativeWork",
+      "about": {
+        "@id": "./"
+      },
+      "conformsTo": {
+        "@id": "https://w3id.org/ro/crate/1.2"
+      }
+    },
+    {
+      "@id": "./",
+      "@type": "Dataset",
+      "name": "Field notes",
+      "description": "How the survey was done, and a diary.",
+      "datePublished": "2026-12-30",
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "author": [
+        {
+          "@id": "https://example.org/people/len-hartley"
+        },
+        {
+          "@id": "https://example.org/people/amina-okafor"
+        }
+      ],
+      "hasPart": [
+        {
+          "@id": "protocol.md"
+        },
+        {
+          "@id": "diary/2026-04.md"
+        },
+        {
+          "@id": "diary/2026-07.md"
+        },
+        {
+          "@id": "diary/2026-10.md"
+        }
+      ]
+    },
+    {
+      "@id": "protocol.md",
+      "@type": "File",
+      "name": "Protocol",
+      "description": "The steps for each visit.",
+      "encodingFormat": "text/markdown",
+      "author": {
+        "@id": "https://example.org/people/amina-okafor"
+      }
+    },
+    {
+      "@id": "diary/2026-04.md",
+      "@type": "File",
+      "name": "April diary",
+      "description": "Notes from the spring visit.",
+      "encodingFormat": "text/markdown",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "diary/2026-07.md",
+      "@type": "File",
+      "name": "July diary",
+      "description": "Notes from the summer visit.",
+      "encodingFormat": "text/markdown",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "diary/2026-10.md",
+      "@type": "File",
+      "name": "October diary",
+      "description": "Notes from the autumn visit.",
+      "encodingFormat": "text/markdown",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "https://example.org/places/north-shore",
+      "@type": "Place",
+      "name": "North shore",
+      "description": "An invented stretch of coast."
+    },
+    {
+      "@id": "https://example.org/people/len-hartley",
+      "@type": "Person",
+      "name": "Len Hartley",
+      "affiliation": {
+        "@id": "https://example.org/organisations/shoreline-field-station"
+      },
+      "jobTitle": "Field technician"
+    },
+    {
+      "@id": "https://example.org/people/amina-okafor",
+      "@type": "Person",
+      "name": "Amina Okafor",
+      "affiliation": {
+        "@id": "https://example.org/organisations/shoreline-field-station"
+      },
+      "jobTitle": "Marine ecologist"
+    },
+    {
+      "@id": "https://example.org/organisations/shoreline-field-station",
+      "@type": "Organization",
+      "name": "Shoreline Field Station",
+      "location": {
+        "@id": "https://example.org/places/north-shore"
+      }
+    },
+    {
+      "@id": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "@type": "CreativeWork",
+      "name": "CC0 1.0",
+      "description": "Creative Commons public domain dedication"
+    }
+  ]
+}

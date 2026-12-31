@@ -1,0 +1,492 @@
+{
+  "@context": "https://w3id.org/ro/crate/1.2/context",
+  "@graph": [
+    {
+      "@id": "ro-crate-metadata.json",
+      "@type": "CreativeWork",
+      "about": {
+        "@id": "./"
+      },
+      "conformsTo": {
+        "@id": "https://w3id.org/ro/crate/1.2"
+      }
+    },
+    {
+      "@id": "./",
+      "@type": "Dataset",
+      "name": "Rock pool survey",
+      "description": "A sample crate for trying out Crate Explorer. It holds an invented survey of life in twelve rock pools, with sensor readings, a workflow run and field notes.",
+      "datePublished": "2026-12-30",
+      "license": {
+        "@id": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "author": [
+        {
+          "@id": "https://orcid.org/0000-0002-1825-0097"
+        },
+        {
+          "@id": "https://example.org/people/amina-okafor"
+        },
+        {
+          "@id": "https://example.org/people/len-hartley"
+        }
+      ],
+      "publisher": {
+        "@id": "https://example.org/organisations/shoreline-field-station"
+      },
+      "contentLocation": {
+        "@id": "https://example.org/places/north-shore"
+      },
+      "citation": [
+        {
+          "@id": "https://doi.org/10.3233/DS-210053"
+        },
+        {
+          "@id": "https://doi.org/10.1038/sdata.2016.18"
+        }
+      ],
+      "keywords": "rock pools, sample data, biodiversity",
+      "hasPart": [
+        {
+          "@id": "README.md"
+        },
+        {
+          "@id": "survey/"
+        },
+        {
+          "@id": "environment/"
+        },
+        {
+          "@id": "analysis/"
+        },
+        {
+          "@id": "field-notes/"
+        }
+      ]
+    },
+    {
+      "@id": "README.md",
+      "@type": "File",
+      "name": "Read me",
+      "description": "What is in this crate.",
+      "encodingFormat": "text/markdown",
+      "author": {
+        "@id": "https://example.org/people/amina-okafor"
+      }
+    },
+    {
+      "@id": "survey/",
+      "@type": "Dataset",
+      "name": "Survey counts",
+      "description": "Counts of six species in twelve pools over three seasons.",
+      "author": [
+        {
+          "@id": "https://example.org/people/amina-okafor"
+        },
+        {
+          "@id": "https://example.org/people/len-hartley"
+        }
+      ],
+      "variableMeasured": {
+        "@id": "#count"
+      },
+      "hasPart": [
+        {
+          "@id": "survey/sites.csv"
+        },
+        {
+          "@id": "survey/counts-spring.csv"
+        },
+        {
+          "@id": "survey/counts-summer.csv"
+        },
+        {
+          "@id": "survey/counts-autumn.csv"
+        },
+        {
+          "@id": "survey/photos/"
+        }
+      ]
+    },
+    {
+      "@id": "survey/sites.csv",
+      "@type": "File",
+      "name": "Pool sites",
+      "description": "Position and depth of each pool.",
+      "encodingFormat": [
+        "text/csv",
+        {
+          "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18"
+        }
+      ],
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "survey/counts-spring.csv",
+      "@type": "File",
+      "name": "Spring counts",
+      "description": "Counts from the April visit.",
+      "encodingFormat": [
+        "text/csv",
+        {
+          "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18"
+        }
+      ],
+      "author": {
+        "@id": "https://example.org/people/amina-okafor"
+      }
+    },
+    {
+      "@id": "survey/counts-summer.csv",
+      "@type": "File",
+      "name": "Summer counts",
+      "description": "Counts from the July visit.",
+      "encodingFormat": [
+        "text/csv",
+        {
+          "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18"
+        }
+      ],
+      "author": {
+        "@id": "https://example.org/people/amina-okafor"
+      }
+    },
+    {
+      "@id": "survey/counts-autumn.csv",
+      "@type": "File",
+      "name": "Autumn counts",
+      "description": "Counts from the October visit.",
+      "encodingFormat": [
+        "text/csv",
+        {
+          "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18"
+        }
+      ],
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "survey/photos/",
+      "@type": "Dataset",
+      "name": "Pool photos",
+      "description": "One drawing for each of the first eight pools.",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "hasPart": [
+        {
+          "@id": "survey/photos/pool-01.svg"
+        },
+        {
+          "@id": "survey/photos/pool-02.svg"
+        },
+        {
+          "@id": "survey/photos/pool-03.svg"
+        },
+        {
+          "@id": "survey/photos/pool-04.svg"
+        },
+        {
+          "@id": "survey/photos/pool-05.svg"
+        },
+        {
+          "@id": "survey/photos/pool-06.svg"
+        },
+        {
+          "@id": "survey/photos/pool-07.svg"
+        },
+        {
+          "@id": "survey/photos/pool-08.svg"
+        }
+      ]
+    },
+    {
+      "@id": "survey/photos/pool-01.svg",
+      "@type": "File",
+      "name": "Pool 1",
+      "description": "Pool 1 seen from above.",
+      "encodingFormat": "image/svg+xml",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "@id": "survey/photos/pool-02.svg",
+      "@type": "File",
+      "name": "Pool 2",
+      "description": "Pool 2 seen from above.",
+      "encodingFormat": "image/svg+xml",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "@id": "survey/photos/pool-03.svg",
+      "@type": "File",
+      "name": "Pool 3",
+      "description": "Pool 3 seen from above.",
+      "encodingFormat": "image/svg+xml",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "@id": "survey/photos/pool-04.svg",
+      "@type": "File",
+      "name": "Pool 4",
+      "description": "Pool 4 seen from above.",
+      "encodingFormat": "image/svg+xml",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "@id": "survey/photos/pool-05.svg",
+      "@type": "File",
+      "name": "Pool 5",
+      "description": "Pool 5 seen from above.",
+      "encodingFormat": "image/svg+xml",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "@id": "survey/photos/pool-06.svg",
+      "@type": "File",
+      "name": "Pool 6",
+      "description": "Pool 6 seen from above.",
+      "encodingFormat": "image/svg+xml",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "@id": "survey/photos/pool-07.svg",
+      "@type": "File",
+      "name": "Pool 7",
+      "description": "Pool 7 seen from above.",
+      "encodingFormat": "image/svg+xml",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "@id": "survey/photos/pool-08.svg",
+      "@type": "File",
+      "name": "Pool 8",
+      "description": "Pool 8 seen from above.",
+      "encodingFormat": "image/svg+xml",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "license": {
+        "@id": "https://creativecommons.org/publicdomain/zero/1.0/"
+      }
+    },
+    {
+      "@id": "environment/",
+      "@type": "Dataset",
+      "name": "Sensor readings",
+      "description": "Two weeks of hourly readings from one pool.",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      },
+      "hasPart": [
+        {
+          "@id": "environment/temperature.csv"
+        },
+        {
+          "@id": "environment/salinity.csv"
+        },
+        {
+          "@id": "environment/tides.json"
+        },
+        {
+          "@id": "environment/ph.csv"
+        }
+      ]
+    },
+    {
+      "@id": "environment/temperature.csv",
+      "@type": "File",
+      "name": "Water temperature",
+      "description": "Hourly, in degrees Celsius.",
+      "encodingFormat": [
+        "text/csv",
+        {
+          "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18"
+        }
+      ],
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "environment/salinity.csv",
+      "@type": "File",
+      "name": "Salinity",
+      "description": "Hourly, in practical salinity units.",
+      "encodingFormat": [
+        "text/csv",
+        {
+          "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18"
+        }
+      ],
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "environment/tides.json",
+      "@type": "File",
+      "name": "Tide heights",
+      "description": "High and low water for each day.",
+      "encodingFormat": "application/json",
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "environment/ph.csv",
+      "@type": "File",
+      "name": "Acidity",
+      "description": "Described here but left out on purpose, so you can see how a missing file looks.",
+      "encodingFormat": [
+        "text/csv",
+        {
+          "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18"
+        }
+      ],
+      "author": {
+        "@id": "https://example.org/people/len-hartley"
+      }
+    },
+    {
+      "@id": "analysis/",
+      "@type": "Dataset",
+      "name": "Diversity analysis",
+      "conformsTo": {
+        "@id": "https://w3id.org/ro/crate"
+      },
+      "description": "A crate of its own that holds a workflow, one run of it and the results."
+    },
+    {
+      "@id": "field-notes/",
+      "@type": "Dataset",
+      "name": "Field notes",
+      "conformsTo": {
+        "@id": "https://w3id.org/ro/crate"
+      },
+      "description": "A crate of its own that holds the protocol and the diary."
+    },
+    {
+      "@id": "https://example.org/places/north-shore",
+      "@type": "Place",
+      "name": "North shore",
+      "description": "An invented stretch of coast."
+    },
+    {
+      "@id": "#count",
+      "@type": "PropertyValue",
+      "name": "count",
+      "description": "Animals seen in one minute"
+    },
+    {
+      "@id": "https://orcid.org/0000-0002-1825-0097",
+      "@type": "Person",
+      "name": "Josiah Carberry",
+      "affiliation": {
+        "@id": "https://ror.org/05gq02987"
+      },
+      "description": "ORCID's own fictional researcher, used here as an example."
+    },
+    {
+      "@id": "https://example.org/people/amina-okafor",
+      "@type": "Person",
+      "name": "Amina Okafor",
+      "affiliation": {
+        "@id": "https://example.org/organisations/shoreline-field-station"
+      },
+      "jobTitle": "Marine ecologist"
+    },
+    {
+      "@id": "https://example.org/people/len-hartley",
+      "@type": "Person",
+      "name": "Len Hartley",
+      "affiliation": {
+        "@id": "https://example.org/organisations/shoreline-field-station"
+      },
+      "jobTitle": "Field technician"
+    },
+    {
+      "@id": "https://ror.org/05gq02987",
+      "@type": "Organization",
+      "name": "Brown University",
+      "url": "https://www.brown.edu/"
+    },
+    {
+      "@id": "https://example.org/organisations/shoreline-field-station",
+      "@type": "Organization",
+      "name": "Shoreline Field Station",
+      "location": {
+        "@id": "https://example.org/places/north-shore"
+      }
+    },
+    {
+      "@id": "https://creativecommons.org/licenses/by/4.0/",
+      "@type": "CreativeWork",
+      "name": "CC BY 4.0",
+      "description": "Creative Commons Attribution 4.0 International"
+    },
+    {
+      "@id": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "@type": "CreativeWork",
+      "name": "CC0 1.0",
+      "description": "Creative Commons public domain dedication"
+    },
+    {
+      "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18",
+      "@type": "WebPage",
+      "name": "Comma Separated Values"
+    },
+    {
+      "@id": "https://doi.org/10.3233/DS-210053",
+      "@type": "ScholarlyArticle",
+      "name": "Packaging research artefacts with RO-Crate",
+      "datePublished": "2022"
+    },
+    {
+      "@id": "https://doi.org/10.1038/sdata.2016.18",
+      "@type": "ScholarlyArticle",
+      "name": "The FAIR Guiding Principles for scientific data management and stewardship",
+      "datePublished": "2016"
+    }
+  ]
+}

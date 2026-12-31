@@ -1,0 +1,217 @@
+{
+  "@context": "https://w3id.org/ro/crate/1.2/context",
+  "@graph": [
+    {
+      "@id": "ro-crate-metadata.json",
+      "@type": "CreativeWork",
+      "about": {
+        "@id": "./"
+      },
+      "conformsTo": {
+        "@id": "https://w3id.org/ro/crate/1.2"
+      }
+    },
+    {
+      "@id": "./",
+      "@type": "Dataset",
+      "name": "Diversity analysis",
+      "description": "Calculates Shannon diversity for each pool from the survey counts.",
+      "datePublished": "2026-12-30",
+      "license": {
+        "@id": "https://spdx.org/licenses/Apache-2.0"
+      },
+      "author": [
+        {
+          "@id": "https://example.org/people/sofia-marchetti"
+        },
+        {
+          "@id": "https://orcid.org/0000-0002-1825-0097"
+        }
+      ],
+      "conformsTo": {
+        "@id": "https://w3id.org/ro/wfrun/process/0.5"
+      },
+      "mentions": {
+        "@id": "#run-1"
+      },
+      "hasPart": [
+        {
+          "@id": "diversity.py"
+        },
+        {
+          "@id": "requirements.txt"
+        },
+        {
+          "@id": "results/"
+        },
+        {
+          "@id": "model/"
+        }
+      ]
+    },
+    {
+      "@id": "diversity.py",
+      "@type": [
+        "File",
+        "SoftwareSourceCode"
+      ],
+      "name": "diversity.py",
+      "description": "The script that was run.",
+      "author": {
+        "@id": "https://example.org/people/sofia-marchetti"
+      },
+      "programmingLanguage": {
+        "@id": "https://www.python.org/"
+      },
+      "encodingFormat": "text/x-python"
+    },
+    {
+      "@id": "requirements.txt",
+      "@type": "File",
+      "name": "requirements.txt",
+      "description": "Python packages needed by the script.",
+      "encodingFormat": "text/plain",
+      "author": {
+        "@id": "https://example.org/people/sofia-marchetti"
+      }
+    },
+    {
+      "@id": "results/",
+      "@type": "Dataset",
+      "name": "Results",
+      "description": "What the run produced.",
+      "hasPart": [
+        {
+          "@id": "results/diversity.csv"
+        },
+        {
+          "@id": "results/diversity.svg"
+        },
+        {
+          "@id": "results/run.log"
+        }
+      ]
+    },
+    {
+      "@id": "results/diversity.csv",
+      "@type": "File",
+      "name": "Diversity by pool",
+      "description": "One value for each pool.",
+      "encodingFormat": [
+        "text/csv",
+        {
+          "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18"
+        }
+      ]
+    },
+    {
+      "@id": "results/diversity.svg",
+      "@type": "File",
+      "name": "Diversity chart",
+      "description": "The same values as a chart.",
+      "encodingFormat": "image/svg+xml"
+    },
+    {
+      "@id": "results/run.log",
+      "@type": "File",
+      "name": "Run log",
+      "description": "What the script printed.",
+      "encodingFormat": "text/plain"
+    },
+    {
+      "@id": "#run-1",
+      "@type": "CreateAction",
+      "name": "Run of diversity.py",
+      "endTime": "2026-12-30T09:00:00Z",
+      "instrument": {
+        "@id": "diversity.py"
+      },
+      "agent": {
+        "@id": "https://example.org/people/sofia-marchetti"
+      },
+      "object": {
+        "@id": "#threshold"
+      },
+      "result": [
+        {
+          "@id": "results/diversity.csv"
+        },
+        {
+          "@id": "results/diversity.svg"
+        },
+        {
+          "@id": "results/run.log"
+        }
+      ]
+    },
+    {
+      "@id": "#threshold",
+      "@type": "PropertyValue",
+      "name": "threshold",
+      "value": 1
+    },
+    {
+      "@id": "model/",
+      "@type": "Dataset",
+      "name": "Prediction model",
+      "conformsTo": {
+        "@id": "https://w3id.org/ro/crate"
+      },
+      "description": "A crate inside a crate inside a crate."
+    },
+    {
+      "@id": "https://w3id.org/ro/wfrun/process/0.5",
+      "@type": [
+        "CreativeWork",
+        "Profile"
+      ],
+      "name": "Process Run Crate",
+      "version": "0.5"
+    },
+    {
+      "@id": "https://example.org/people/sofia-marchetti",
+      "@type": "Person",
+      "name": "Sofia Marchetti",
+      "affiliation": {
+        "@id": "https://ror.org/05gq02987"
+      },
+      "jobTitle": "Data scientist"
+    },
+    {
+      "@id": "https://orcid.org/0000-0002-1825-0097",
+      "@type": "Person",
+      "name": "Josiah Carberry",
+      "affiliation": {
+        "@id": "https://ror.org/05gq02987"
+      },
+      "description": "ORCID's own fictional researcher, used here as an example."
+    },
+    {
+      "@id": "https://ror.org/05gq02987",
+      "@type": "Organization",
+      "name": "Brown University",
+      "url": "https://www.brown.edu/"
+    },
+    {
+      "@id": "https://spdx.org/licenses/Apache-2.0",
+      "@type": "CreativeWork",
+      "name": "Apache 2.0",
+      "description": "Apache License 2.0"
+    },
+    {
+      "@id": "https://www.python.org/",
+      "@type": [
+        "ComputerLanguage",
+        "SoftwareApplication"
+      ],
+      "name": "Python",
+      "version": "3.13",
+      "url": "https://www.python.org/"
+    },
+    {
+      "@id": "https://www.nationalarchives.gov.uk/PRONOM/x-fmt/18",
+      "@type": "WebPage",
+      "name": "Comma Separated Values"
+    }
+  ]
+}

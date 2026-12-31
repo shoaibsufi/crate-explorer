@@ -1,0 +1,40 @@
+# Tests the code and builds a Mac app that runs on Apple silicon and Intel.
+# The app is at the bottom of the page for each run. A tag such as v0.1.0 also makes a release.
+name: Mac app
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: mac-${{ hashFiles('Cargo.lock') }}
+      - run: rustup update stable
+      - run: cargo test --locked
+      - run: ./build-mac.sh --universal
+      # ditto keeps the app's structure, which ordinary zip tools can lose.
+      - run: ditto -c -k --keepParent "dist/Crate Explorer.app" crate-explorer-mac.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: crate-explorer-mac
+          path: crate-explorer-mac.zip
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: gh release create "$GITHUB_REF_NAME" crate-explorer-mac.zip --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

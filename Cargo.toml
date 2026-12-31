@@ -1,0 +1,27 @@
+[package]
+name = "crate-explorer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+description = "Explore RO-Crates in 3D space"
+publish = false
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["3d"] }
+bevy_egui = "0.43.2"
+half = "2"
+percent-encoding = "2.3.2"
+rfd = "0.18.0"
+serde_json = { version = "1.0.157", default-features = false, features = ["preserve_order", "std"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[profile.dev]
+opt-level = 1
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+strip = true

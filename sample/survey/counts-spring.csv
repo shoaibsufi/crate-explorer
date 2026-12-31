@@ -1,0 +1,73 @@
+site,species,count
+P01,beadlet anemone,4
+P01,common limpet,3
+P01,shore crab,4
+P01,dog whelk,5
+P01,acorn barnacle,7
+P01,blenny,6
+P02,beadlet anemone,4
+P02,common limpet,3
+P02,shore crab,4
+P02,dog whelk,9
+P02,acorn barnacle,3
+P02,blenny,6
+P03,beadlet anemone,7
+P03,common limpet,1
+P03,shore crab,6
+P03,dog whelk,9
+P03,acorn barnacle,0
+P03,blenny,5
+P04,beadlet anemone,5
+P04,common limpet,3
+P04,shore crab,7
+P04,dog whelk,5
+P04,acorn barnacle,1
+P04,blenny,8
+P05,beadlet anemone,8
+P05,common limpet,8
+P05,shore crab,10
+P05,dog whelk,7
+P05,acorn barnacle,6
+P05,blenny,2
+P06,beadlet anemone,7
+P06,common limpet,4
+P06,shore crab,4
+P06,dog whelk,2
+P06,acorn barnacle,3
+P06,blenny,4
+P07,beadlet anemone,9
+P07,common limpet,0
+P07,shore crab,1
+P07,dog whelk,6
+P07,acorn barnacle,10
+P07,blenny,7
+P08,beadlet anemone,0
+P08,common limpet,0
+P08,shore crab,7
+P08,dog whelk,3
+P08,acorn barnacle,2
+P08,blenny,8
+P09,beadlet anemone,9
+P09,common limpet,6
+P09,shore crab,6
+P09,dog whelk,7
+P09,acorn barnacle,10
+P09,blenny,7
+P10,beadlet anemone,7
+P10,common limpet,7
+P10,shore crab,1
+P10,dog whelk,9
+P10,acorn barnacle,8
+P10,blenny,7
+P11,beadlet anemone,0
+P11,common limpet,4
+P11,shore crab,8
+P11,dog whelk,0
+P11,acorn barnacle,5
+P11,blenny,9
+P12,beadlet anemone,2
+P12,common limpet,10
+P12,shore crab,7
+P12,dog whelk,5
+P12,acorn barnacle,6
+P12,blenny,7
