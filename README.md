@@ -81,8 +81,10 @@ opened, only read.
 | Space | stop or start the movement |
 | `L` | show or hide names |
 | `I` | show or hide the details |
+| `D` | show or hide the developer view |
 | `?` | help |
 | Cmd O | open a crate folder |
+| Cmd R | read the same crate again, after changing its files |
 
 ![Gathered matches](docs/gather.png)
 
@@ -91,6 +93,32 @@ middle, with a line from each back to where it lives. This works across crates i
 
 **Connect** finds the shortest chain of links between any two things and writes it out, for example
 from a results file to a person and on to their university.
+
+## Developer view
+
+![The developer view](docs/developer-view.png)
+
+Press `D`, or the Developer view button, to see the `ro-crate-metadata.json` file as it is written,
+beside the 3D view. It only reads the file and never changes it.
+
+- Every `@id` in the text has the colour of the thing it stands for in the view.
+- Select something in the view, and the text scrolls to the entity that describes it. That entity is
+  marked, and so is every reference to it. Previous and Next step through the references.
+- Point at a line in the text, and the thing it stands for lights up in the view. The bottom of the
+  panel says what the line means. Click to select it. If you click a reference, the text goes to where
+  that thing is described.
+- When you connect two things, the references that join them are marked in the text.
+- The strip on the right shows where the selection and any search matches are in the whole file.
+- Each nested crate has a file of its own. The text follows you into a crate, and you can choose
+  another crate's file from the list at the top.
+- Some things in the view are not in the file: undescribed files, and folders that come from file paths.
+  The panel says why. For an undescribed file it also shows which dataset should list it, and can copy a
+  starting entity for you to add.
+
+If a file is all on one line, line breaks are added in the panel to make it readable.
+
+To change a crate, edit the file in a text editor and press Cmd R. The view reads the crate again and
+stays where it was. If the JSON has a mistake in it, the app says which line it is on.
 
 ## Search
 
@@ -128,11 +156,13 @@ Put more than one together to narrow it further: `type:person sofia`, or `ext:md
 | `src/model/source.rs` | reads folders and ZIP files, and refuses paths that leave the crate |
 | `src/model/universe.rs` | turns crates into one list of linked things |
 | `src/model/uri.rs` | recognises ORCIDs, DOIs, RORs and other identifiers |
+| `src/model/raw.rs` | finds where each entity and reference is in the metadata file |
 | `src/model/search.rs` | search |
 | `src/layout.rs`, `src/sky.rs` | decide where everything goes |
 | `src/camera.rs`, `src/input.rs` | movement, mouse, keyboard and opening files |
 | `src/stage.rs`, `src/textures.rs` | the 3D objects and their surfaces |
 | `src/hud.rs`, `src/palette.rs` | names, panels, search box and colours |
+| `src/raw_view.rs` | the developer view |
 
 `cargo test` runs the tests. To check the reader against a folder of your own crates:
 

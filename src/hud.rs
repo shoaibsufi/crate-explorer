@@ -18,12 +18,15 @@ use crate::{
         uri::{self, scheme},
     },
     palette::{self, ACCENT, EDGE, INK, PANEL, QUIET, RAISED, Rgb, TEXT, WARN},
+    raw_view::{NARROWEST, RawView},
     state::{Frame, GATHER, Look, Mind, Open, Space, links},
 };
 
 const PANEL_WIDTH: f32 = 344.0;
 /// Below this width the panel would leave too little room for the crate.
 const NARROW: f32 = 760.0;
+/// The least room to leave for the 3D view between two panels.
+const LEAST: f32 = 340.0;
 
 fn bold() -> FontFamily {
     FontFamily::Name("bold".into())
@@ -114,7 +117,8 @@ fn wide_font(u: &Universe) -> Option<Vec<u8>> {
 pub struct Memory {
     dressed: bool,
     /// The crate that the fonts were last checked for.
-    fonts_for: Option<String>,
+    fonts_for: Option<u32>,
+    raw: RawView,
     preview: Option<(ThingId, Option<String>)>,
     open_lists: HashMap<(ThingId, String), bool>,
     /// Top of the key and trail in the last frame, so that names can stay clear of them.
@@ -158,9 +162,9 @@ pub fn draw(
         && frame.seen.len() == space.u.things.len()
         && mind.looks.len() == space.u.things.len()
     {
-        let name = space.u.things[space.u.root()].name.clone();
-        if memory.fonts_for.as_ref() != Some(&name) {
-            memory.fonts_for = Some(name);
+        if memory.fonts_for != Some(space.serial) {
+            memory.fonts_for = Some(space.serial);
+            memory.raw.reset();
             memory.preview = None;
             memory.open_lists.clear();
             if let Some(font) = wide_font(&space.u) {
@@ -169,21 +173,43 @@ pub fn draw(
             }
         }
 
+        // Share out the width before anything is drawn.
+        mind.panel_width = if mind.panel && window.width() > NARROW { PANEL_WIDTH } else { 0.0 };
+        mind.left_width = 0.0;
+        if mind.raw {
+            if window.width() - mind.panel_width < NARROWEST + LEAST {
+                mind.panel_width = 0.0;
+            }
+            let most = (window.width() - mind.panel_width - LEAST).max(NARROWEST);
+            mind.raw_width = mind.raw_width.max(NARROWEST);
+            mind.left_width = mind.raw_width.min(most);
+        }
+        let free = egui::Rect::from_min_max(
+            pos2(window.min.x + mind.left_width, window.min.y),
+            pos2(window.max.x - mind.panel_width, window.max.y),
+        );
+
         frame.edge.clear();
         marks(&ctx, &space, &mind, &mut frame, &camera, memory.corner);
-        search_box(&ctx, &space, &mut mind, &mut wish, window);
-        if mind.panel && window.width() > NARROW {
-            mind.panel_width = PANEL_WIDTH;
-            details(&ctx, &space, &mut mind, &mut memory, &mut wish, window);
-        } else {
-            mind.panel_width = 0.0;
+        let mut from_text = None;
+        if mind.left_width > 0.0 {
+            let asked = memory.raw.show(&ctx, &space, &mut mind, window);
+            wish.select = asked.select;
+            wish.fly = asked.fly;
+            from_text = asked.select;
         }
-        let top = key(&ctx, &space, &mind, &mut wish, window);
-        memory.corner = trail(&ctx, &space, &mut wish, top);
-        controls(&ctx, &mut mind, window);
-        story(&ctx, &space, &mut mind, &mut wish, window);
+        search_box(&ctx, &space, &mut mind, &mut wish, free);
+        if mind.panel_width > 0.0 {
+            details(&ctx, &space, &mut mind, &mut memory, &mut wish, window);
+        }
+        let top = key(&ctx, &space, &mind, &mut wish, free);
+        memory.corner = trail(&ctx, &space, &mut wish, pos2(free.min.x, top));
+        controls(&ctx, &mut mind, free);
+        // Without much room, keep the connection clear of the trail and the key.
+        let low = if free.width() < 760.0 { memory.corner - 8.0 } else { free.max.y - 54.0 };
+        story(&ctx, &space, &mut mind, &mut wish, free, low);
         if mind.help {
-            help(&ctx, &mut mind, window);
+            help(&ctx, &mut mind, free);
         }
 
         if let Some(q) = wish.query {
@@ -194,6 +220,19 @@ pub fn draw(
         if let Some(t) = wish.select {
             mind.select(&space, t);
         }
+        // Something picked from the text may be too small to see from here, or out of view.
+        if let Some(t) = from_text.filter(|_| mind.path.is_empty()) {
+            let s = &frame.seen[t];
+            let inside = s.screen.is_some_and(|p| free.shrink(24.0).contains(point(p)));
+            if space.u.things[t].is_sky() && space.in_sky_here(t) {
+                // Go back to the whole crate if a planet is in the way.
+                if covered(&frame, t) {
+                    wish.fly = Some(space.u.crates[space.here()].thing);
+                }
+            } else if !inside || s.px < 2.5 {
+                wish.fly = Some(t);
+            }
+        }
         if let Some(t) = wish.fly {
             space.fly_to(t, false);
         }
@@ -202,7 +241,8 @@ pub fn draw(
         }
     }
 
-    open_menu(&ctx, &mut choose, &mut open);
+    mind.pointed = ctx.data_mut(|d| d.remove_temp(pointed_id()));
+    open_menu(&ctx, mind.left_width, &mut choose, &mut open);
 
     // Messages, and what is happening with files.
     let dt = time.delta_secs();
@@ -226,7 +266,7 @@ pub fn draw(
     if let Some((text, colour)) = notice {
         egui::Area::new(Id::new("notice"))
             .order(Order::Foreground)
-            .anchor(Align2::CENTER_CENTER, vec2(-mind.panel_width / 2.0, 0.0))
+            .anchor(Align2::CENTER_CENTER, vec2((mind.left_width - mind.panel_width) / 2.0, 0.0))
             .interactable(false)
             .show(&ctx, |ui| {
                 plate().inner_margin(Margin::symmetric(20, 14)).show(ui, |ui| {
@@ -251,7 +291,7 @@ fn point(v: Vec2) -> Pos2 {
 }
 
 /// Shortens text to about `most` characters, keeping whole characters.
-fn clip(text: &str, most: usize) -> String {
+pub fn clip(text: &str, most: usize) -> String {
     if text.chars().count() <= most {
         return text.to_string();
     }
@@ -426,7 +466,7 @@ fn marks(
     // Keep names out from under the trail, the search box and the key.
     let mut taken = vec![
         egui::Rect::from_min_size(free.min, vec2(free.width(), 52.0)),
-        egui::Rect::from_min_max(pos2(free.min.x, corner), pos2(210.0, free.max.y)),
+        egui::Rect::from_min_max(pos2(free.min.x, corner), pos2(free.min.x + 210.0, free.max.y)),
     ];
     for l in labels.iter().take(260) {
         let family = if l.strong { bold() } else { FontFamily::Proportional };
@@ -442,7 +482,9 @@ fn marks(
             rect = rect.translate(shift);
         }
         let room = rect.expand2(vec2(3.0, 0.0));
-        if !l.always && (taken.iter().any(|r| r.intersects(room)) || !free.contains_rect(rect)) {
+        if !l.always
+            && (taken.iter().any(|r| r.intersects(room)) || !free.shrink(4.0).contains_rect(rect))
+        {
             continue;
         }
         taken.push(room);
@@ -538,7 +580,7 @@ fn sky_point(space: &Space, frame: &Frame, p: Vec2) -> Option<Pos2> {
 }
 
 /// `datePublished` becomes `date published`.
-fn plain(prop: &str) -> String {
+pub fn plain(prop: &str) -> String {
     let short = prop.rsplit([':', '/', '#']).next().unwrap_or(prop);
     let mut out = String::new();
     let mut before = ' ';
@@ -555,7 +597,7 @@ fn plain(prop: &str) -> String {
 }
 
 /// A small mark in the same shape and colour as the thing on the stage.
-fn mark(ui: &mut egui::Ui, thing: &Thing) {
+pub fn mark(ui: &mut egui::Ui, thing: &Thing) {
     let shape = match thing.role {
         Role::File { family, .. } => Some(family),
         _ => None,
@@ -649,19 +691,30 @@ fn row(ui: &mut egui::Ui, u: &Universe, t: ThingId, note: Option<&str>) -> bool 
         if label.hovered() {
             let r = label.rect;
             ui.painter().hline(r.x_range(), r.max.y, Stroke::new(1.0, ACCENT.ui()));
+            point_at(ui.ctx(), t);
         }
         label.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
     })
     .inner
 }
 
+fn pointed_id() -> Id {
+    Id::new("pointed")
+}
+
+/// Says that the pointer is over a name for a thing, so that the thing itself can be lit up.
+pub fn point_at(ctx: &egui::Context, t: ThingId) {
+    ctx.data_mut(|d| d.insert_temp(pointed_id(), t));
+}
+
 /// Top left: how to open something else.
 fn open_menu(
     ctx: &egui::Context,
+    left: f32,
     choose: &mut MessageWriter<Choose>,
     open: &mut MessageWriter<Open>,
 ) {
-    egui::Area::new(Id::new("open")).fixed_pos(pos2(12.0, 11.0)).show(ctx, |ui| {
+    egui::Area::new(Id::new("open")).fixed_pos(pos2(left + 12.0, 11.0)).show(ctx, |ui| {
         ui.menu_button("Open", |ui| {
             ui.set_min_width(170.0);
             if ui.button("Crate folder…").clicked() {
@@ -670,6 +723,11 @@ fn open_menu(
             }
             if ui.button("ZIP or metadata file…").clicked() {
                 choose.write(Choose::File);
+                ui.close();
+            }
+            let again = ui.button("Reload").on_hover_text("Read the files again (Cmd R)");
+            if again.clicked() {
+                open.write(Open::Again);
                 ui.close();
             }
             if ui.button("Sample crate").clicked() {
@@ -695,14 +753,14 @@ fn families(space: &Space) -> HashMap<Family, usize> {
 }
 
 /// Bottom left: the things that hold where you are, above the key.
-fn trail(ctx: &egui::Context, space: &Space, wish: &mut Wish, bottom: f32) -> f32 {
+fn trail(ctx: &egui::Context, space: &Space, wish: &mut Wish, corner: Pos2) -> f32 {
     let steps = space.u.trail(space.focus);
     if steps.len() < 2 {
-        return bottom;
+        return corner.y;
     }
     let area = egui::Area::new(Id::new("trail"))
         .pivot(Align2::LEFT_BOTTOM)
-        .fixed_pos(pos2(14.0, bottom - 14.0))
+        .fixed_pos(corner + vec2(14.0, -14.0))
         .show(ctx, |ui| {
             ui.spacing_mut().item_spacing = vec2(6.0, 3.0);
             ui.label(RichText::new("You are in").size(12.5).color(QUIET.ui()));
@@ -729,11 +787,10 @@ fn search_box(
     space: &Space,
     mind: &mut Mind,
     wish: &mut Wish,
-    window: egui::Rect,
+    free: egui::Rect,
 ) {
-    let free = window.width() - mind.panel_width;
-    let wide = (free - 180.0).clamp(200.0, 470.0);
-    let left = ((free - wide) / 2.0).max(90.0);
+    let wide = (free.width() - 180.0).clamp(200.0, 470.0);
+    let left = free.min.x + ((free.width() - wide) / 2.0).max(90.0);
     let id = Id::new("search-text");
     let frame = plate().inner_margin(Margin::symmetric(10, 6));
     let shown = egui::Area::new(Id::new("search"))
@@ -867,7 +924,7 @@ fn search_box(
                 }
                 let moved =
                     ctx.input(|i| i.key_pressed(Key::ArrowUp) || i.key_pressed(Key::ArrowDown));
-                let tall = (window.height() * 0.5).min(380.0);
+                let tall = (free.height() * 0.5).min(380.0);
                 egui::ScrollArea::vertical().max_height(tall).min_scrolled_height(tall).show(
                     ui,
                     |ui| {
@@ -932,7 +989,7 @@ fn details(
         .fixed_pos(pos2(window.max.x - PANEL_WIDTH, window.min.y))
         .show(ctx, |ui| {
             egui::Frame::new()
-                .fill(PANEL.ui_a(0.97))
+                .fill(PANEL.ui())
                 .stroke(Stroke::new(1.0, EDGE.ui()))
                 .inner_margin(Margin { left: 18, right: 6, top: 16, bottom: 0 })
                 .show(ui, |ui| {
@@ -1289,20 +1346,16 @@ pub fn bytes(n: u64) -> String {
 
 /// Bottom left: what the shapes mean. Clicking one finds all of that type.
 /// Returns the height of its top edge.
-fn key(
-    ctx: &egui::Context,
-    space: &Space,
-    mind: &Mind,
-    wish: &mut Wish,
-    window: egui::Rect,
-) -> f32 {
+fn key(ctx: &egui::Context, space: &Space, mind: &Mind, wish: &mut Wish, free: egui::Rect) -> f32 {
     let counts = families(space);
     if counts.is_empty() {
-        return window.max.y;
+        return free.max.y;
     }
+    // In a narrow space the key goes above the buttons, not beside them.
+    let low = if free.width() < 470.0 { 84.0 } else { 12.0 };
     egui::Area::new(Id::new("key"))
         .pivot(Align2::LEFT_BOTTOM)
-        .fixed_pos(pos2(14.0, window.max.y - 12.0))
+        .fixed_pos(pos2(free.min.x + 14.0, free.max.y - low))
         .show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 3.0;
             for f in Family::ALL {
@@ -1339,47 +1392,63 @@ fn key(
 }
 
 /// Bottom right of the free area: things you can switch on and off.
-fn controls(ctx: &egui::Context, mind: &mut Mind, window: egui::Rect) {
+fn controls(ctx: &egui::Context, mind: &mut Mind, free: egui::Rect) {
     egui::Area::new(Id::new("controls"))
         .pivot(Align2::RIGHT_BOTTOM)
-        .fixed_pos(pos2(window.max.x - mind.panel_width - 12.0, window.max.y - 12.0))
+        .fixed_pos(pos2(free.max.x - 12.0, free.max.y - 12.0))
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
-                let toggle = |ui: &mut egui::Ui, on: &mut bool, yes: &str, no: &str, tip: &str| {
-                    let text = RichText::new(if *on { yes } else { no }).size(13.0);
-                    if ui.button(text).on_hover_text(tip).clicked() {
-                        *on = !*on;
-                    }
-                };
-                toggle(ui, &mut mind.moving, "Pause", "Play", "Stop or start the movement (Space)");
+            ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+            let toggle = |ui: &mut egui::Ui, on: &mut bool, yes: &str, no: &str, tip: &str| {
+                let text = RichText::new(if *on { yes } else { no }).size(13.0);
+                if ui.button(text).on_hover_text(tip).clicked() {
+                    *on = !*on;
+                }
+            };
+            let view = |ui: &mut egui::Ui, mind: &mut Mind| {
+                let tip = "Stop or start the movement (Space)";
+                toggle(ui, &mut mind.moving, "Pause", "Play", tip);
                 toggle(ui, &mut mind.labels, "Hide names", "Show names", "Names on the map (L)");
-                toggle(
-                    ui,
-                    &mut mind.panel,
-                    "Hide details",
-                    "Show details",
-                    "The panel on the right (I)",
-                );
                 toggle(ui, &mut mind.help, "Close help", "Help", "How to get around (?)");
-            });
+            };
+            let panels = |ui: &mut egui::Ui, mind: &mut Mind| {
+                let tip = "The metadata file as it is written (D)";
+                toggle(ui, &mut mind.raw, "Hide file", "Developer view", tip);
+                let tip = "The panel on the right (I)";
+                toggle(ui, &mut mind.panel, "Hide details", "Show details", tip);
+            };
+            // Two rows if there is not enough room beside the key.
+            if free.width() < 600.0 {
+                ui.horizontal(|ui| panels(ui, mind));
+                ui.horizontal(|ui| view(ui, mind));
+            } else {
+                ui.horizontal(|ui| {
+                    panels(ui, mind);
+                    view(ui, mind);
+                });
+            }
         });
 }
 
 /// Bottom middle: choosing a connection, and the connection written out as a sentence.
-fn story(ctx: &egui::Context, space: &Space, mind: &mut Mind, wish: &mut Wish, window: egui::Rect) {
+fn story(
+    ctx: &egui::Context,
+    space: &Space,
+    mind: &mut Mind,
+    wish: &mut Wish,
+    free: egui::Rect,
+    low: f32,
+) {
     if mind.connect_from.is_none() && mind.path.is_empty() {
         return;
     }
     let u = &space.u;
-    let free = window.width() - mind.panel_width;
     egui::Area::new(Id::new("story"))
         .pivot(Align2::CENTER_BOTTOM)
         .order(Order::Foreground)
-        .fixed_pos(pos2(free / 2.0, window.max.y - 54.0))
+        .fixed_pos(pos2(free.center().x, low))
         .show(ctx, |ui| {
             plate().inner_margin(Margin::symmetric(14, 10)).show(ui, |ui| {
-                ui.set_max_width((free - 60.0).min(720.0));
+                ui.set_max_width((free.width() - 60.0).min(720.0));
                 if let Some(from) = mind.connect_from {
                     ui.horizontal(|ui| {
                         ui.label(format!(
@@ -1426,8 +1495,8 @@ fn story(ctx: &egui::Context, space: &Space, mind: &mut Mind, wish: &mut Wish, w
         });
 }
 
-fn help(ctx: &egui::Context, mind: &mut Mind, window: egui::Rect) {
-    let lines: [(&str, &str); 13] = [
+fn help(ctx: &egui::Context, mind: &mut Mind, free: egui::Rect) {
+    let lines: [(&str, &str); 15] = [
         ("Click", "select something and show its links"),
         ("Double-click", "fly to it, or into a crate"),
         ("Scroll or pinch", "zoom towards whatever is under the pointer"),
@@ -1440,7 +1509,9 @@ fn help(ctx: &egui::Context, mind: &mut Mind, window: egui::Rect) {
         ("Space", "stop or start the movement"),
         ("L", "show or hide names"),
         ("I", "show or hide the details"),
+        ("D", "show or hide the developer view"),
         ("Cmd O", "open a crate folder"),
+        ("Cmd R", "read the same crate again"),
     ];
     let mut open = true;
     egui::Window::new("Getting around")
@@ -1449,8 +1520,8 @@ fn help(ctx: &egui::Context, mind: &mut Mind, window: egui::Rect) {
         .resizable(false)
         .open(&mut open)
         .frame(plate().inner_margin(Margin::symmetric(18, 12)))
-        .anchor(Align2::CENTER_CENTER, vec2(-mind.panel_width / 2.0, 0.0))
-        .max_height(window.height() - 80.0)
+        .anchor(Align2::CENTER_CENTER, vec2((mind.left_width - mind.panel_width) / 2.0, 0.0))
+        .max_height(free.height() - 80.0)
         .show(ctx, |ui| {
             egui::Grid::new("keys").num_columns(2).spacing(vec2(18.0, 7.0)).show(ui, |ui| {
                 for (key, what) in lines {

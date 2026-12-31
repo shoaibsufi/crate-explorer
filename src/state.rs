@@ -1,6 +1,10 @@
 //! What is open, what is selected, and where everything is on the screen in this frame.
 
-use std::{collections::HashMap, path::PathBuf};
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::atomic::{AtomicU32, Ordering},
+};
 
 use bevy::{math::DVec3, prelude::*};
 
@@ -13,6 +17,9 @@ use crate::{
     },
     sky::SkyMap,
 };
+
+/// How many crates have been opened.
+static OPENED: AtomicU32 = AtomicU32::new(1);
 
 /// How many search results can be gathered in front of the camera.
 pub const GATHER: usize = 60;
@@ -31,6 +38,8 @@ pub struct Space {
     pub sky: SkyMap,
     /// Set until the 3D objects for this crate have been made.
     pub fresh: bool,
+    /// Different each time a crate is opened, even if it is the same one again.
+    pub serial: u32,
 }
 
 impl Space {
@@ -45,7 +54,18 @@ impl Space {
         eye.want_yaw = eye.yaw + 0.35;
         eye.fly(DVec3::ZERO, width, false);
         let sky = SkyMap::new(u.things.len());
-        Space { u, layout, index, placed, clock: 0.0, focus, eye, sky, fresh: true }
+        Space {
+            u,
+            layout,
+            index,
+            placed,
+            clock: 0.0,
+            focus,
+            eye,
+            sky,
+            fresh: true,
+            serial: OPENED.fetch_add(1, Ordering::Relaxed),
+        }
     }
 
     /// The crate that we are inside.
@@ -76,6 +96,16 @@ impl Space {
         let point = self.look_point();
         self.focus = t;
         self.eye.offset = point - self.placed[t].pos;
+    }
+
+    /// Looks at a thing from the same angle as before, with no flight.
+    pub fn stay_at(&mut self, t: ThingId, before: &Eye) {
+        self.focus = t;
+        self.eye = *before;
+        self.eye.flight = None;
+        self.eye.offset = DVec3::ZERO;
+        self.eye.width = self.good_width(t);
+        self.eye.want_width = self.eye.width;
     }
 
     pub fn fly_to(&mut self, t: ThingId, brisk: bool) {
@@ -143,7 +173,16 @@ pub struct Mind {
     /// Puts the typing cursor in the search box in the next frame.
     pub focus_search: bool,
     pub message: Option<(String, f32)>,
+    /// Width of the details on the right, or 0 if they are closed.
     pub panel_width: f32,
+    /// Whether the developer view is open.
+    pub raw: bool,
+    /// The width that was chosen for the developer view.
+    pub raw_width: f32,
+    /// Width of the developer view on the left, or 0 if it is closed.
+    pub left_width: f32,
+    /// The thing named by whatever is under the pointer in a panel.
+    pub pointed: Option<ThingId>,
     pub looks: Vec<Look>,
 }
 
@@ -170,6 +209,10 @@ impl Default for Mind {
             focus_search: false,
             message: None,
             panel_width: 0.0,
+            raw: false,
+            raw_width: 440.0,
+            left_width: 0.0,
+            pointed: None,
             looks: Vec::new(),
         }
     }
@@ -353,4 +396,6 @@ pub struct Frame {
 pub enum Open {
     Path(PathBuf),
     Sample,
+    /// Reads the crate that is open once more, after its files have been changed.
+    Again,
 }

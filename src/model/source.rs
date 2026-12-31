@@ -14,6 +14,8 @@ use std::{
 use percent_encoding::percent_decode_str;
 use zip::ZipArchive;
 
+use super::raw::Document;
+
 /// The most files we list from one crate, so that a huge folder cannot stall the app.
 pub const MAX_LISTED: usize = 20_000;
 /// The largest metadata document we read.
@@ -75,8 +77,8 @@ pub fn clean_path(id: &str) -> Option<String> {
 }
 
 impl Source {
-    /// Opens a folder, a ZIP file or a metadata document. Also returns the metadata text.
-    pub fn open(path: &Path) -> Result<(Source, String), String> {
+    /// Opens a folder, a ZIP file or a metadata document. Also returns the metadata.
+    pub fn open(path: &Path) -> Result<(Source, Document), String> {
         let meta =
             fs::metadata(path).map_err(|e| format!("Could not open {}: {e}", path.display()))?;
         if meta.is_dir() {
@@ -110,11 +112,12 @@ impl Source {
         let folder = path.parent().map(Path::to_path_buf).unwrap_or_default();
         let mut source = Source::folder(folder);
         source.has_payload = false;
-        Ok((source, text))
+        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        Ok((source, Document { name, text }))
     }
 
     /// Opens a ZIP held in memory.
-    pub fn from_zip_bytes(bytes: Vec<u8>) -> Option<(Source, String)> {
+    pub fn from_zip_bytes(bytes: Vec<u8>) -> Option<(Source, Document)> {
         Source::zip(Box::new(Cursor::new(bytes)))?.find_crate()
     }
 
@@ -140,9 +143,9 @@ impl Source {
     }
 
     /// Looks for the metadata document here, in a BagIt `data` folder, or in a single top folder.
-    fn find_crate(self) -> Option<(Source, String)> {
-        if let Some(text) = self.metadata() {
-            return Some((self, text));
+    fn find_crate(self) -> Option<(Source, Document)> {
+        if let Some(document) = self.metadata() {
+            return Some((self, document));
         }
         let mut tries = vec!["data".to_string()];
         if let Store::Zip(zip) = &self.store {
@@ -157,19 +160,19 @@ impl Source {
         }
         tries.into_iter().find_map(|t| {
             let inner = self.sub(&t);
-            inner.metadata().map(|text| (inner, text))
+            inner.metadata().map(|document| (inner, document))
         })
     }
 
-    /// The text of the metadata document at the top of this source.
-    pub fn metadata(&self) -> Option<String> {
+    /// The metadata document at the top of this source.
+    pub fn metadata(&self) -> Option<Document> {
         ["ro-crate-metadata.json", "ro-crate-metadata.jsonld"]
             .into_iter()
             .map(str::to_string)
             .chain(self.prefixed_metadata_name())
             .find_map(|name| {
                 let bytes = self.read(&name, MAX_METADATA)?;
-                String::from_utf8(bytes).ok()
+                Some(Document { text: String::from_utf8(bytes).ok()?, name })
             })
     }
 
@@ -244,7 +247,7 @@ impl Source {
     }
 
     /// Opens a ZIP file that sits inside this crate, if it holds a crate itself.
-    pub fn open_inner_zip(&self, path: &str) -> Option<(Source, String)> {
+    pub fn open_inner_zip(&self, path: &str) -> Option<(Source, Document)> {
         match self.stat(path) {
             Stat::File(size) if size <= MAX_INNER_ZIP => {}
             _ => return None,
