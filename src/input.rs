@@ -40,6 +40,10 @@ pub struct Loading {
     chosen_send: Sender<PathBuf>,
     chosen: Mutex<Receiver<PathBuf>>,
     pub busy: Option<String>,
+    /// What was opened last. The inner `None` is the sample crate.
+    last: Option<Option<PathBuf>>,
+    /// True while the same crate is being read again.
+    again: bool,
     /// True while a file is being dragged over the window.
     pub drop_near: bool,
 }
@@ -54,6 +58,8 @@ impl Default for Loading {
             chosen_send,
             chosen: Mutex::new(chosen),
             busy: None,
+            last: None,
+            again: false,
             drop_near: false,
         }
     }
@@ -115,15 +121,20 @@ pub fn load(
     mut loading: ResMut<Loading>,
     mut mind: ResMut<Mind>,
     mut window: Single<&mut Window, With<PrimaryWindow>>,
+    before: Option<Res<Space>>,
 ) {
     let chosen: Vec<PathBuf> =
         loading.chosen.get_mut().map(|r| r.try_iter().collect()).unwrap_or_default();
-    let asked = asks.read().map(|a| match a {
-        Open::Path(p) => Some(p.clone()),
-        Open::Sample => None,
+    let last = loading.last.clone();
+    let asked = asks.read().filter_map(|a| match a {
+        Open::Path(p) => Some((Some(p.clone()), false)),
+        Open::Sample => Some((None, false)),
+        Open::Again => last.clone().map(|p| (p, true)),
     });
     // If several are dropped at once, open the last one.
-    if let Some(path) = asked.chain(chosen.into_iter().map(Some)).last() {
+    if let Some((path, again)) = asked.chain(chosen.into_iter().map(|p| (Some(p), false))).last() {
+        loading.last = Some(path.clone());
+        loading.again = again;
         let name = path
             .as_ref()
             .map(|p| p.file_name().unwrap_or(p.as_os_str()).to_string_lossy().into_owned())
@@ -142,11 +153,29 @@ pub fn load(
     let done = loading.receive.get_mut().ok().and_then(|r| r.try_iter().last());
     match done {
         None => {}
-        Some(Ok(space)) => {
+        Some(Ok(mut space)) => {
             loading.busy = None;
             window.title = format!("{} – Crate Explorer", space.u.things[space.u.root()].name);
-            let keep = (mind.moving, mind.labels, mind.panel);
-            *mind = Mind { moving: keep.0, labels: keep.1, panel: keep.2, ..Mind::default() };
+            let was = std::mem::take(&mut *mind);
+            *mind = Mind {
+                moving: was.moving,
+                labels: was.labels,
+                panel: was.panel,
+                raw: was.raw,
+                raw_width: was.raw_width,
+                ..Mind::default()
+            };
+            if loading.again
+                && let Some(before) = &before
+            {
+                // Stay in the same place, as far as it still exists.
+                let find = |t: ThingId| space.u.find(&before.u.address(t));
+                mind.selected = was.selected.and_then(find);
+                if let Some(focus) = find(before.focus) {
+                    space.stay_at(focus, &before.eye);
+                }
+                space.clock = before.clock;
+            }
             if !space.u.notes.is_empty() {
                 mind.say(space.u.notes.join(" "));
             }
@@ -233,6 +262,8 @@ pub fn pointer(
             .find(|(r, _)| r.contains(at))
             .map(|(_, t)| *t)
             .or_else(|| pick(&space, &frame, at)),
+        // Names in the panels light up the things that they stand for.
+        Some(_) if over_ui => mind.pointed.filter(|t| *t < frame.seen.len()),
         _ => None,
     };
     if mind.hovered != hovered {
@@ -329,6 +360,7 @@ pub fn keys(
     space: Option<ResMut<Space>>,
     mut mind: ResMut<Mind>,
     mut choose: MessageWriter<Choose>,
+    mut open: MessageWriter<Open>,
 ) {
     use bevy::input::keyboard::Key;
     let command = keys.any_pressed([
@@ -343,6 +375,9 @@ pub fn keys(
     }
     if command && letter("f") {
         mind.focus_search = true;
+    }
+    if command && letter("r") {
+        open.write(Open::Again);
     }
     let Some(mut space) = space else { return };
     if wants.wants_any_keyboard_input() || command {
@@ -376,6 +411,9 @@ pub fn keys(
     }
     if letter("i") {
         mind.panel = !mind.panel;
+    }
+    if letter("d") {
+        mind.raw = !mind.raw;
     }
     if letter("c")
         && let Some(t) = mind.selected

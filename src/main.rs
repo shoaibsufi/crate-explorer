@@ -6,6 +6,7 @@ mod input;
 mod layout;
 mod model;
 mod palette;
+mod raw_view;
 mod sky;
 mod stage;
 mod state;

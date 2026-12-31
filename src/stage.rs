@@ -485,7 +485,7 @@ pub fn measure(
     let size = Vec2::new(window.width().max(1.0), window.height().max(1.0));
     let half = DISTANCE * (VIEW / 2.0).tan();
     let per_point = 2.0 * half / size.y;
-    let free = Rect::new(0.0, 0.0, size.x - mind.panel_width, size.y);
+    let free = Rect::new(mind.left_width, 0.0, size.x - mind.panel_width, size.y);
     let half_free = free.width() * per_point / 2.0;
     let fit = (half_free * 0.93).min(4.9);
     let k = f64::from(fit) / space.eye.width;
@@ -493,7 +493,9 @@ pub fn measure(
     let back = space.eye.direction();
     let turn = Transform::from_translation(back).looking_at(Vec3::ZERO, Vec3::Y).rotation;
     let (right, up) = (turn * Vec3::X, turn * Vec3::Y);
-    let shift = mind.panel_width / 2.0 * per_point;
+    // Move the middle of the picture to the middle of the area between the panels.
+    let aside = (mind.panel_width - mind.left_width) / 2.0;
+    let shift = aside * per_point;
     camera.rotation = turn;
     camera.translation = back * DISTANCE + right * shift + up * DROP;
     let eye = camera.translation;
@@ -527,7 +529,7 @@ pub fn measure(
 
     let sky_half = SKY_DEPTH * (VIEW / 2.0).tan();
     let sky_wide = free.width() / size.y * sky_half * 0.96;
-    let sky_middle = eye - back * SKY_DEPTH - right * (mind.panel_width / size.y * sky_half);
+    let sky_middle = eye - back * SKY_DEPTH - right * (2.0 * aside / size.y * sky_half);
     let on_band =
         |p: Vec2| sky_middle + right * (p.x * sky_wide) + up * (sky_half * (0.30 + 0.50 * p.y));
 

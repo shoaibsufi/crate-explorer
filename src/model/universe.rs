@@ -8,6 +8,7 @@ use std::{
 use serde_json::{Map, Value as Json};
 
 use super::{
+    raw::{Document, Raw},
     source::{Source, Stat, clean_path},
     uri::{self, Sky},
 };
@@ -178,6 +179,9 @@ pub struct CrateInfo {
     pub source: Source,
     /// True if we could look for the files that the crate describes.
     pub checked: bool,
+    pub document: Document,
+    /// Which thing each `@id` in the document stands for, by [`local_key`].
+    ids: HashMap<String, ThingId>,
 }
 
 #[derive(Clone, Default)]
@@ -190,19 +194,19 @@ pub struct Universe {
 
 impl Universe {
     pub fn open(path: &Path) -> Result<Universe, String> {
-        let (source, text) = Source::open(path)?;
-        Universe::from_source(source, &text)
+        let (source, document) = Source::open(path)?;
+        Universe::from_source(source, document)
     }
 
     pub fn from_zip_bytes(bytes: &[u8]) -> Result<Universe, String> {
-        let (source, text) =
+        let (source, document) =
             Source::from_zip_bytes(bytes.to_vec()).ok_or("This ZIP file holds no RO-Crate.")?;
-        Universe::from_source(source, &text)
+        Universe::from_source(source, document)
     }
 
-    pub fn from_source(source: Source, text: &str) -> Result<Universe, String> {
+    pub fn from_source(source: Source, document: Document) -> Result<Universe, String> {
         let mut b = Builder::default();
-        b.load(source, text, None, None, 0)?;
+        b.load(source, document, None, None, 0)?;
         Ok(b.finish())
     }
 
@@ -231,6 +235,17 @@ impl Universe {
         out
     }
 
+    /// A way to find the same thing after the crate has been read again: its `@id`, and those of
+    /// everything that holds it.
+    pub fn address(&self, t: ThingId) -> Vec<String> {
+        self.trail(t).into_iter().map(|t| self.things[t].id.clone()).collect()
+    }
+
+    pub fn find(&self, address: &[String]) -> Option<ThingId> {
+        let id = address.last()?;
+        (0..self.things.len()).find(|&t| self.things[t].id == *id && self.address(t) == address)
+    }
+
     /// True if `inner` is `outer` or is a crate somewhere inside it.
     pub fn crate_within(&self, inner: usize, outer: usize) -> bool {
         let mut at = Some(inner);
@@ -241,6 +256,25 @@ impl Universe {
             at = self.crates[c].parent;
         }
         false
+    }
+
+    /// The metadata file of a crate, with the position of everything in it.
+    pub fn raw(&self, c: usize) -> Raw {
+        let c = &self.crates[c];
+        Raw::new(&c.document.text, |id| c.ids.get(&local_key(id)).copied())
+    }
+
+    /// The crates whose metadata files could mention a thing. A nested crate is in two: the file
+    /// of the crate that holds it, and its own.
+    pub fn files_with(&self, t: ThingId) -> Vec<usize> {
+        let thing = &self.things[t];
+        let mut out = if thing.is_sky() { thing.crates.clone() } else { vec![thing.home] };
+        if let Role::Crate(c) = thing.role
+            && !out.contains(&c)
+        {
+            out.push(c);
+        }
+        out
     }
 
     /// The start of a text file, for a preview.
@@ -354,12 +388,12 @@ impl Builder {
     fn load(
         &mut self,
         source: Source,
-        text: &str,
+        document: Document,
         outer: Option<ThingId>,
         parent: Option<usize>,
         depth: usize,
     ) -> Result<(), String> {
-        let json: Json = serde_json::from_str(text.trim_start_matches('\u{feff}'))
+        let json: Json = serde_json::from_str(document.text.trim_start_matches('\u{feff}'))
             .map_err(|e| format!("The metadata is not valid JSON: {e}"))?;
         let graph = json
             .get("@graph")
@@ -421,6 +455,9 @@ impl Builder {
             profiles,
             source: source.clone(),
             checked,
+            // A copy, because the entities are still being read from the original.
+            document: document.clone(),
+            ids: HashMap::from([(local_key(&root_id), root_thing)]),
         });
 
         let parts = part_lists(&entities, &by_key);
@@ -473,6 +510,7 @@ impl Builder {
             }
             let ix = self.add(t);
             place[i] = Some(ix);
+            self.crates[here].ids.insert(local_key(&e.id), ix);
             self.fill(ix, e, "");
         }
 
@@ -556,9 +594,9 @@ impl Builder {
         for (path, &t) in folders {
             if !path.is_empty()
                 && self.things[t].home == here
-                && let Some(text) = source.sub(path).metadata()
+                && let Some(document) = source.sub(path).metadata()
             {
-                found.push((t, source.sub(path), text));
+                found.push((t, source.sub(path), document));
             }
         }
         for (t, thing) in self.things.iter().enumerate() {
@@ -575,13 +613,13 @@ impl Builder {
                                 Value::Text(s) | Value::Dangling(s) => is_generic(s),
                             })
                     }));
-            if looks_right && let Some((inner, text)) = source.open_inner_zip(path) {
-                found.push((t, inner, text));
+            if looks_right && let Some((inner, document)) = source.open_inner_zip(path) {
+                found.push((t, inner, document));
             }
         }
-        for (t, inner, text) in found {
+        for (t, inner, document) in found {
             let was = self.things[t].role;
-            if let Err(e) = self.load(inner, &text, Some(t), Some(here), depth + 1) {
+            if let Err(e) = self.load(inner, document, Some(t), Some(here), depth + 1) {
                 self.things[t].role = was;
                 let name = self.things[t].name.clone();
                 self.notes.push(format!("The crate inside {name} could not be read. {e}"));
@@ -693,6 +731,12 @@ impl Builder {
 
     /// Finds or makes an identifier or other contextual thing.
     fn sky(&mut self, id: &str, types: &[String], here: usize) -> ThingId {
+        let t = self.shared_thing(id, types, here);
+        self.crates[here].ids.insert(local_key(id), t);
+        t
+    }
+
+    fn shared_thing(&mut self, id: &str, types: &[String], here: usize) -> ThingId {
         // `#anna` in one crate is not `#anna` in another, but a full URI is the same everywhere.
         let key = if uri::is_absolute(id) { uri::same_key(id) } else { format!("{here} {id}") };
         if let Some(&t) = self.shared.get(&key) {
@@ -938,6 +982,7 @@ impl Builder {
         }
         for c in &mut self.crates {
             c.thing = new_ix[c.thing];
+            c.ids.values_mut().for_each(|t| *t = new_ix[*t]);
         }
     }
 }
@@ -1272,7 +1317,8 @@ mod tests {
             Source::open(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml").as_path())
                 .unwrap()
                 .0;
-        Universe::from_source(source, &format!(r#"{{"@graph": [{graph}]}}"#)).unwrap()
+        let text = format!(r#"{{"@graph": [{graph}]}}"#);
+        Universe::from_source(source, Document { name: String::new(), text }).unwrap()
     }
 
     const TOP: &str = r#"{"@id": "ro-crate-metadata.json", "about": {"@id": "./"},
@@ -1307,6 +1353,45 @@ mod tests {
     }
 
     #[test]
+    fn the_file_and_the_view_agree() {
+        let u = sample();
+        for c in 0..u.crates.len() {
+            let raw = u.raw(c);
+            check_raw(&u, c, &raw);
+        }
+        // A nested crate is described twice, under a different name each time.
+        let nested = named(&u, "Diversity analysis");
+        assert_eq!(u.files_with(nested), [0, u.crate_of(nested)]);
+        for (c, id) in [(0, r#""analysis/""#), (u.crate_of(nested), r#""./""#)] {
+            let raw = u.raw(c);
+            let block = &raw.blocks[raw.block_of(nested).unwrap()];
+            assert!(raw.text[block.span.clone()].contains(id));
+        }
+        let raw = u.raw(0);
+        let len = named(&u, "Len Hartley");
+        assert!(raw.references(len).any(|m| m.prop.as_deref() == Some("author")));
+        assert!(!raw.found.contains_key(&named(&u, "counts-draft-old.csv")));
+    }
+
+    /// Every described thing can be found in its file, and every link in the view is a reference
+    /// in the text.
+    fn check_raw(u: &Universe, c: usize, raw: &Raw) {
+        for (t, thing) in u.things.iter().enumerate() {
+            if thing.described && !thing.is_sky() && thing.home == c && !thing.is_crate() {
+                let block =
+                    raw.block_of(t).unwrap_or_else(|| panic!("{} is in the file", thing.id));
+                assert_eq!(raw.blocks[block].thing, Some(t));
+                for l in &thing.out {
+                    let written = raw.references(l.other).any(|m| {
+                        m.block == Some(block) && m.prop.as_deref() == Some(l.prop.as_str())
+                    });
+                    assert!(written, "{} {} {}", thing.id, l.prop, u.things[l.other].id);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn missing_and_undescribed_files_are_found() {
         let u = sample();
         let with = |s: FileState| -> Vec<&str> {
@@ -1333,6 +1418,11 @@ mod tests {
             v
         };
         assert_eq!(names(&a), names(&b));
+        // The same place can be found in both.
+        for t in 0..b.things.len() {
+            let there = a.find(&b.address(t)).unwrap();
+            assert_eq!(a.address(there), b.address(t));
+        }
     }
 
     #[test]
@@ -1422,7 +1512,10 @@ mod tests {
             Source::open(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml").as_path())
                 .unwrap()
                 .0;
-        let open = |text: &str| Universe::from_source(source.clone(), text).err().unwrap();
+        let open = |text: &str| {
+            let document = Document { name: String::new(), text: text.to_string() };
+            Universe::from_source(source.clone(), document).err().unwrap()
+        };
         assert!(open("{").contains("not valid JSON"));
         assert!(open("{}").contains("@graph"));
         assert!(open(r#"{"@graph": []}"#).contains("root"));
@@ -1458,6 +1551,9 @@ mod tests {
                                 u.things.iter().filter(|t| !t.is_sky()).count(),
                                 "every file and dataset has a place"
                             );
+                            for c in 0..u.crates.len() {
+                                check_raw(&u, c, &u.raw(c));
+                            }
                             let files = u.things.iter().filter(|t| t.is_file()).count();
                             println!(
                                 "ok {:>5} things {files:>4} files {:>2} crates {:>4} ms  {}",
