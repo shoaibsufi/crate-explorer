@@ -1,6 +1,6 @@
 [package]
 name = "crate-explorer"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.97.1"
 description = "Explore RO-Crates in 3D space"
@@ -12,7 +12,9 @@ bevy_egui = "0.43.2"
 half = "2"
 percent-encoding = "2.3.2"
 rfd = "0.18.0"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde_json = { version = "1.0.157", default-features = false, features = ["preserve_order", "std"] }
+ureq = { version = "3.6", default-features = false, features = ["gzip", "rustls-no-provider", "rustls-webpki-roots"] }
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [profile.dev]

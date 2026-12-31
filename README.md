@@ -61,9 +61,31 @@ described but not there are red. Files that are there but not described are grey
 Crates inside the crate are found in three ways: a folder with its own `ro-crate-metadata.json`, a ZIP
 file whose name ends in `.crate.zip`, or a ZIP file that conforms to the RO-Crate profile.
 
-Nothing is fetched from the web. A crate that is only mentioned by its address is shown as a small
-closed star with a button to open the address in your browser. Files in a crate are never run or
-opened, only read.
+A crate that is only mentioned by its address is shown as a small closed star with a button to open the
+address in your browser. Files in a crate are never run or opened, only read.
+
+The app fetches nothing from the web unless you open the WorkflowHub pane, described next.
+
+## Find crates on WorkflowHub
+
+Choose Find on WorkflowHub from the Open button, or press `W`, to search the public workflows on
+[WorkflowHub](https://workflowhub.eu).
+
+- Type words and press Return. You can narrow the list to one type of workflow or to a tag.
+- You can also paste a WorkflowHub link or DOI into the search box.
+- Click a workflow to read about it. Open crate downloads its RO-Crate and flies you into it. If there
+  is more than one version, you can choose which.
+- Downloaded lists the crates you have opened before. They open without the internet.
+
+The pane shares its place with the developer view, so one of the two is open at a time. The search box
+at the top of the window still searches only the crate that is open.
+
+WorkflowHub is contacted when you open the pane, search, choose a workflow or download one. It is sent
+your search and the number of the workflow, and nothing about you or your crates. There is no sign-in,
+so workflows that are not public cannot be found. A crate larger than 500 MB is not downloaded.
+
+Downloaded crates are kept in `~/Library/Application Support/Crate Explorer/WorkflowHub` on a Mac. You
+can delete any of them there.
 
 ## Get around
 
@@ -82,6 +104,7 @@ opened, only read.
 | `L` | show or hide names |
 | `I` | show or hide the details |
 | `D` | show or hide the developer view |
+| `W` | show or hide the WorkflowHub pane |
 | `?` | help |
 | Cmd O | open a crate folder |
 | Cmd R | read the same crate again, after changing its files |
@@ -163,12 +186,17 @@ Put more than one together to narrow it further: `type:person sofia`, or `ext:md
 | `src/stage.rs`, `src/textures.rs` | the 3D objects and their surfaces |
 | `src/hud.rs`, `src/palette.rs` | names, panels, search box and colours |
 | `src/raw_view.rs` | the developer view |
+| `src/model/hub.rs` | searches WorkflowHub and downloads crates |
+| `src/hub_view.rs` | the WorkflowHub pane |
 
 `cargo test` runs the tests. To check the reader against a folder of your own crates:
 
 ```
 CRATES=/path/to/crates cargo test corpus -- --ignored --nocapture
 ```
+
+To use another address instead of WorkflowHub, for example a test server, start the app with
+`CRATE_EXPLORER_HUB` set to that address.
 
 `tools/make_sample.py` writes the sample crate. The survey in it is invented. The fonts are Atkinson
 Hyperlegible Next and Mono, under the SIL Open Font License in `assets/fonts/LICENSE`.

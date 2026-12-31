@@ -56,6 +56,24 @@ pub struct RawView {
     step: Option<usize>,
 }
 
+/// The right edge of a panel on the left, which can be dragged to make the panel wider.
+pub fn drag_edge(ui: &mut egui::Ui, id: &str, window: Rect, width: f32, mind: &mut Mind) {
+    let edge = Rect::from_min_max(
+        pos2(window.min.x + width - 4.0, window.min.y),
+        pos2(window.min.x + width + 4.0, window.max.y),
+    );
+    let edge = ui.interact(edge, Id::new(id), Sense::drag());
+    if edge.hovered() || edge.dragged() {
+        let line = Stroke::new(2.0, ACCENT.ui());
+        ui.painter().vline(window.min.x + width, window.y_range(), line);
+    }
+    if edge.dragged() {
+        // Start from the width on screen, which may be less than what was asked for.
+        mind.raw_width = width + edge.drag_delta().x;
+    }
+    edge.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+}
+
 /// What the person asked for by clicking in the text.
 #[derive(Default)]
 pub struct Asked {
@@ -102,24 +120,7 @@ impl RawView {
                         ui.label(RichText::new(clip(&words, 190)).size(12.5).color(QUIET.ui()));
                     });
                 });
-            // The edge can be dragged to make the panel wider.
-            let edge = Rect::from_min_max(
-                pos2(window.min.x + width - 4.0, window.min.y),
-                pos2(window.min.x + width + 4.0, window.max.y),
-            );
-            let edge = ui.interact(edge, Id::new("raw-edge"), Sense::drag());
-            if edge.hovered() || edge.dragged() {
-                ui.painter().vline(
-                    window.min.x + width,
-                    window.y_range(),
-                    Stroke::new(2.0, ACCENT.ui()),
-                );
-            }
-            if edge.dragged() {
-                // Start from the width on screen, which may be less than what was asked for.
-                mind.raw_width = width + edge.drag_delta().x;
-            }
-            edge.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+            drag_edge(ui, "raw-edge", window, width, mind);
         });
         asked
     }
